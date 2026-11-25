@@ -1,0 +1,26 @@
+# Core DL (local install uses CPU wheels: --index-url https://download.pytorch.org/whl/cpu)
+# On Kaggle GPU notebooks torch/torchvision are preinstalled; skip them there.
+torch>=2.5
+torchvision>=0.20
+timm>=1.0.15
+transformers>=4.56        # DINOv3 support (AutoModel) landed in 4.56
+huggingface_hub>=0.30
+
+# Data / numerics
+numpy>=1.26
+pandas>=2.2
+pillow>=10.4
+opencv-python-headless>=4.10
+scipy>=1.13
+scikit-learn>=1.5
+
+# Utilities
+pyyaml>=6.0
+tqdm>=4.66
+matplotlib>=3.9
+
+# Tooling
+kaggle>=1.7
+six               # undeclared dep of kaggle CLI
+pytest>=8.3
+ipykernel>=6.29

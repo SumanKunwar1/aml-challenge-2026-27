@@ -1,0 +1,17 @@
+# Zero-shot baseline: frozen DINO features + cosine nearest neighbour + local soft-argmax.
+backbone:
+  # Open weights, no login needed. Alternatives:
+  #   facebook/dinov2-small | facebook/dinov2-large | facebook/dinov2-with-registers-base
+  #   facebook/dinov3-vits16-pretrain-lvd1689m | facebook/dinov3-vitb16-pretrain-lvd1689m
+  #     (DINOv3 is gated on Hugging Face: accept the license, then `hf auth login`)
+  name: facebook/dinov2-base
+  long_side: 448        # resize so the longer image side is ~this (snapped to patch multiple)
+  layer: -1             # which transformer block output to use (-1 = last)
+
+matcher:
+  softargmax_radius: 2  # window radius in patches around the argmax; 0 = plain argmax
+  temperature: 0.04     # softmax temperature over cosine similarities in the window
+
+eval:
+  alpha: 0.10           # PCK threshold, as in the competition metric
+  n_folds: 5            # image-disjoint folds over training pairs
