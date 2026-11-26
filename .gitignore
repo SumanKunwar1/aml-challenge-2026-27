@@ -19,4 +19,5 @@ cache/
 # Secrets
 kaggle.json
 access_token
-.env
+config.bat
+node_modules
