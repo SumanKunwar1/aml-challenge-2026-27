@@ -12,6 +12,9 @@ Results land in outputs/kaggle/<run-name>/ (the same files predict.py writes loc
 """
 from __future__ import annotations
 
+import utils.http_session
+import utils.transport
+import utils.session
 import argparse
 import base64
 import io
