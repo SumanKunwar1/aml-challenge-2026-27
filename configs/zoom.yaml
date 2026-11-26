@@ -1,0 +1,19 @@
+# Baseline + two-stage object zoom (src/amlc/zoom.py). Only change vs baseline: the `zoom` section.
+backbone:
+  name: facebook/dinov2-base
+  long_side: 448
+  layer: -1
+
+matcher:
+  radius: 2
+  temperature: 0.04
+  adaptive_flip: false
+
+zoom:
+  enabled: true
+  margin: 0.3      # pad the keypoint box by 30% of its longer side on each side
+  min_frac: 0.2    # crop at least 20% of the image's longer side
+
+eval:
+  alpha: 0.10
+  n_folds: 5

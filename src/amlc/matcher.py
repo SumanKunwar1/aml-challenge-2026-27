@@ -7,6 +7,14 @@ import torch
 from .backbone import FeatureMap
 
 
+def alignment_score(src: FeatureMap, tgt: FeatureMap) -> float:
+    """How well two images match overall: mean over source patches of the best cosine similarity
+    in the target. Used to decide whether the mirrored source matches the target better."""
+    C = src.feats.shape[0]
+    a, b = src.feats.reshape(C, -1), tgt.feats.reshape(C, -1)
+    return float((a.T @ b).max(dim=1).values.mean())
+
+
 def match_points(src: FeatureMap, tgt: FeatureMap, src_xy: np.ndarray,
                  radius: int = 2, temperature: float = 0.04) -> np.ndarray:
     """For each source point, find the most similar target location.

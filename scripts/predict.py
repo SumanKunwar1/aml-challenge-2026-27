@@ -16,9 +16,11 @@ import numpy as np
 import yaml
 from tqdm import tqdm
 
-from amlc.backbone import DinoExtractor
+from amlc.backbone import make_extractor
 from amlc.data import find_data_root, image_disjoint_folds, load_image, load_split
-from amlc.matcher import match_points
+from amlc.matcher import alignment_score, match_points
+from amlc.zoom import zoom_match
+from PIL import Image
 from amlc.metrics import normalized_errors
 from amlc.submission import validate_submission, write_submission
 
@@ -43,25 +45,51 @@ def main() -> None:
     Path(run).mkdir(parents=True, exist_ok=True)
     yaml.safe_dump(cfg, open(Path(run) / "config.yaml", "w"))
 
-    ext = DinoExtractor(**cfg["backbone"])
-    print(f"backbone={cfg['backbone']['name']} device={ext.device} patch={ext.patch} "
+    ext = make_extractor(cfg["backbone"])
+    print(f"backbone={cfg['backbone'].get('name') or [m['name'] for m in cfg['backbone']['ensemble']]} device={ext.device} patch={ext.patch} "
           f"| {df['pair_id'].nunique()} pairs, {len(df)} queries")
 
+    mcfg = dict(cfg["matcher"])
+    adaptive_flip = bool(mcfg.pop("adaptive_flip", False))
+    zcfg = cfg.get("zoom") or {}
     cache: dict = {}  # images recur across pairs; extract each once
 
-    def feats(rel):
-        if rel not in cache:
-            cache[rel] = ext(load_image(root, rel))
-        return cache[rel]
+    def feats(rel, flip=False):
+        if (rel, flip) not in cache:
+            cache[rel, flip] = ext(load_image(root, rel), flip=flip)
+        return cache[rel, flip]
 
     t0 = time.time()
     preds = np.zeros((len(df), 2))
+    flipped = np.zeros(len(df), dtype=bool)
     for _, g in tqdm(df.groupby("pair_id", sort=False), desc="pairs"):
-        src, tgt = feats(g["source_image"].iloc[0]), feats(g["target_image"].iloc[0])
-        preds[g.index] = match_points(src, tgt, g[["source_x", "source_y"]].to_numpy(), **cfg["matcher"])
-    print(f"done in {time.time() - t0:.1f}s")
+        src_rel = g["source_image"].iloc[0]
+        src, tgt = feats(src_rel), feats(g["target_image"].iloc[0])
+        xy = g[["source_x", "source_y"]].to_numpy().astype(np.float64)
+        all_xy = g["all_source_xy"].iloc[0].copy()
+        flip = False
+        if adaptive_flip:
+            # "Telling Left from Right": if the mirrored source matches the target better overall,
+            # the objects face opposite ways -> match from the mirrored source instead.
+            src_m = feats(src_rel, flip=True)
+            if alignment_score(src_m, tgt) > alignment_score(src, tgt):
+                flip, src = True, src_m
+                W = src.orig_size[0]
+                xy[:, 0], all_xy[:, 0] = W - xy[:, 0], W - all_xy[:, 0]
+                flipped[g.index] = True
+        if zcfg.get("enabled"):
+            s_img = load_image(root, src_rel)
+            if flip:
+                s_img = s_img.transpose(Image.FLIP_LEFT_RIGHT)
+            preds[g.index] = zoom_match(ext, s_img, load_image(root, g["target_image"].iloc[0]), src, tgt,
+                                        all_xy, xy, mcfg, margin=zcfg.get("margin", 0.3),
+                                        min_frac=zcfg.get("min_frac", 0.2))
+        else:
+            preds[g.index] = match_points(src, tgt, xy, **mcfg)
+    print(f"done in {time.time() - t0:.1f}s" + (f" | flipped {flipped.mean():.1%} of queries" if adaptive_flip else ""))
 
     df[["pred_x", "pred_y"]] = preds
+    df["flipped"] = flipped
     df[["id", "pred_x", "pred_y"]].rename(columns={"pred_x": "x", "pred_y": "y"}).to_csv(Path(run) / "predictions.csv", index=False)
 
     if args.split == "train":
@@ -73,7 +101,7 @@ def main() -> None:
               f"(folds: {', '.join(f'{v:.3f}' for v in per_fold)}; std {per_fold.std():.3f})")
         for a in (0.05, 0.15):
             print(f"  PCK@{a}: {(df['err'] < a).mean():.4f}")
-        df.drop(columns=["targets"]).to_csv(Path(run) / "val_details.csv", index=False)
+        df.drop(columns=["targets", "all_source_xy"]).to_csv(Path(run) / "val_details.csv", index=False)
     else:
         sub_path = Path(run) / "submission.csv"
         write_submission(df["id"], preds, sub_path)

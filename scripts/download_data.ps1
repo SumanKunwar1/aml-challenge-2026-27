@@ -1,4 +1,4 @@
-# Downloads and extracts the competition data into data/raw.
+﻿# Downloads and extracts the competition data into data/raw.
 # Prerequisites (one-time):
 #   1. Join the competition and accept the rules on kaggle.com (otherwise you get 403).
 #   2. Kaggle -> Settings -> API -> "Generate New Token", save it to %USERPROFILE%\.kaggle\access_token
@@ -18,5 +18,5 @@ Get-ChildItem $raw -Recurse -Filter participant_data.zip | ForEach-Object { Expa
 $train = Get-ChildItem $raw -Recurse -Filter train.csv | Select-Object -First 1
 if (-not $train) { throw "train.csv not found after extraction" }
 "Data ready at $($train.DirectoryName)"
-"train images: $((Get-ChildItem (Join-Path $train.DirectoryName 'images\train') -Filter *.jpg).Count)  (expected 517)"
-"test images:  $((Get-ChildItem (Join-Path $train.DirectoryName 'images\test')  -Filter *.jpg).Count)  (expected 129)"
+"train images: $((Get-ChildItem (Join-Path $train.DirectoryName 'images\train') -Filter *.jp*g).Count)  (expected 517)"
+"test images:  $((Get-ChildItem (Join-Path $train.DirectoryName 'images\test')  -Filter *.jp*g).Count)  (expected 129)"

@@ -50,3 +50,18 @@ def test_submission_roundtrip(tmp_path):
     write_submission(["q2", "q1"], np.array([[3.5, 4.25], [1, 2]]), tmp_path / "sub.csv")
     validate_submission(tmp_path / "sub.csv", tmp_path / "sample.csv")
     assert json.loads(pd.read_csv(tmp_path / "sub.csv")["prediction"][0]) == [3.5, 4.25]
+
+
+def test_crop_box_contains_points_and_respects_bounds():
+    from amlc.zoom import crop_box, robust_points
+    xy = np.array([[100.0, 50.0], [200.0, 120.0], [150.0, 90.0]])
+    x0, y0, x1, y1 = crop_box(xy, (640, 480), margin=0.3, min_frac=0.2)
+    assert 0 <= x0 <= 100 and 0 <= y0 <= 50 and 200 <= x1 <= 640 and 120 <= y1 <= 480
+    # padding = 0.3 * longer side (100) on each side
+    assert (x0, x1) == (70, 230)
+    # tiny cluster still gets at least min_frac * long side
+    x0, y0, x1, y1 = crop_box(np.array([[320.0, 240.0], [321.0, 241.0]]), (640, 480), 0.3, 0.2)
+    assert x1 - x0 >= 127 and y1 - y0 >= 127
+    # an outlier coarse match is dropped
+    pts = np.array([[10.0, 10], [12, 11], [11, 13], [13, 12], [500, 400]])
+    assert len(robust_points(pts)) == 4

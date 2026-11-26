@@ -1,0 +1,29 @@
+# CPU smoke test of train_adapter.py (tiny model, 2 epochs). Not for real scores.
+backbone:
+  name: facebook/dinov2-small
+  long_side: 224
+  layer: -1
+
+matcher:
+  radius: 2
+  temperature: 0.04
+
+zoom:
+  margin: 0.3
+  min_frac: 0.2
+
+adapter:
+  hidden: 256
+  epochs: 2
+  lr: 0.001
+  weight_decay: 0.01
+  sigma_frac: 0.05      # label Gaussian sigma = 5% of object size (PCK tolerance is 10%)
+  feat_dropout: 0.1
+
+eval:
+  alpha: 0.10
+  n_folds: 5
+
+sweep:
+  radius: [0, 1, 2, 3]
+  temperature: [0.02, 0.04]

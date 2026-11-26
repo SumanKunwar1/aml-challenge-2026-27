@@ -42,6 +42,8 @@ def load_split(root: str | Path, split: str) -> pd.DataFrame:
     sxy = np.array([pairs[p]["source_xy"][q] for p, q in zip(df["pair_id"], df["query_index"])], dtype=np.float64)
     if not np.allclose(sxy, df[["source_x", "source_y"]].to_numpy(), atol=1e-3):
         raise ValueError(f"{split}: source_xy / CSV source point mismatch")
+    # All annotated source points of the pair (queries + context points): they outline the source object.
+    df["all_source_xy"] = df["pair_id"].map(lambda k: np.asarray(pairs[k]["source_xy"], dtype=np.float64).reshape(-1, 2))
     return df
 
 

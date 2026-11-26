@@ -1,0 +1,26 @@
+# Zoom pipeline + trained residual adapter on the fine (crop) features. Run on GPU:
+#   python scripts/train_adapter.py --config configs/adapter.yaml
+backbone:
+  name: facebook/dinov2-large   # swap to facebook/dinov3-vitl16-pretrain-lvd1689m once HF access is granted
+  long_side: 518
+  layer: -1
+
+matcher:
+  radius: 2
+  temperature: 0.04
+
+zoom:
+  margin: 0.3
+  min_frac: 0.2
+
+adapter:
+  hidden: 256
+  epochs: 20
+  lr: 0.001
+  weight_decay: 0.01
+  sigma_frac: 0.05      # label Gaussian sigma = 5% of object size (PCK tolerance is 10%)
+  feat_dropout: 0.1
+
+eval:
+  alpha: 0.10
+  n_folds: 5

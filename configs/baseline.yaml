@@ -9,7 +9,7 @@ backbone:
   layer: -1             # which transformer block output to use (-1 = last)
 
 matcher:
-  softargmax_radius: 2  # window radius in patches around the argmax; 0 = plain argmax
+  radius: 2             # soft-argmax window radius in patches around the argmax; 0 = plain argmax
   temperature: 0.04     # softmax temperature over cosine similarities in the window
 
 eval:

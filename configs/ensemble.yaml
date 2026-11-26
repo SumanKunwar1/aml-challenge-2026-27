@@ -1,0 +1,32 @@
+# Ensemble DINOv2-L + DINOv3-L (features concatenated = averaged similarities) + zoom + adapter.
+#   python scripts/kaggle_run.py --script train_adapter --config configs/ensemble.yaml \
+#          --datasets sumankunwar01/amlc-dinov3-vitl16
+backbone:
+  ensemble:
+    - name: facebook/dinov2-large
+      long_side: 518
+    - name: facebook/dinov3-vitl16-pretrain-lvd1689m
+      weights_dir: dinov3-vitl16
+      long_side: 512
+  weights: [1.0, 1.0]
+
+matcher:
+  radius: 2
+  temperature: 0.04
+
+zoom:
+  margin: 0.3
+  min_frac: 0.2
+
+adapter:
+  hidden: 256
+  epochs: 16
+  eval_every: 2
+  lr: 0.001
+  weight_decay: 0.01
+  sigma_frac: 0.05
+  feat_dropout: 0.1
+
+eval:
+  alpha: 0.10
+  n_folds: 5

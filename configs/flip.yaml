@@ -1,0 +1,14 @@
+# Baseline + adaptive source flip ("Telling Left from Right"). Only change vs baseline: adaptive_flip.
+backbone:
+  name: facebook/dinov2-base
+  long_side: 448
+  layer: -1
+
+matcher:
+  radius: 2
+  temperature: 0.04
+  adaptive_flip: true
+
+eval:
+  alpha: 0.10
+  n_folds: 5
